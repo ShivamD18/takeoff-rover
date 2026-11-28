@@ -228,7 +228,8 @@ public:
       float eased = (float)closedUs_ - (closedUs_ > openUs_ ? CLAW_RELIEF_BACKOFF : -CLAW_RELIEF_BACKOFF);
       if (fabsf(eased - tgt_) > 0.5f) tgt_ = clampf(eased);
     }
-    motion::step(m_, tgt_, dt, CLAW_US_S, CLAW_ACCEL_US);
+    if (CLAW_DIRECT) { m_.pos = clampf(tgt_); m_.vel = 0.0f; }
+    else motion::step(m_, tgt_, dt, CLAW_US_S, CLAW_ACCEL_US);
     write();
   }
 

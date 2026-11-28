@@ -177,8 +177,14 @@ constexpr uint16_t CLAW_CLOSED_US_DEFAULT = 1900;
 // cannot drive the servo into its stops.
 constexpr uint16_t CLAW_MIN_US = 700, CLAW_MAX_US = 2300;
 
-constexpr float CLAW_US_S     = 1100.0f;  // closing speed: a full open-to-closed in ~0.4 s
-constexpr float CLAW_ACCEL_US = 7000.0f;  // still eased at both ends, just briskly
+// TRUE restores the original behaviour: RB sends the jaws straight at the endpoint with
+// no ramp. A printed rack and pinion binds at low speed, so easing into the move makes it
+// grind where simply going powers through - smoothing the command made the mechanism
+// rougher, not smoother. Set false to bring the profile back.
+constexpr bool CLAW_DIRECT = true;
+
+constexpr float CLAW_US_S     = 1100.0f;  // only used when CLAW_DIRECT is false
+constexpr float CLAW_ACCEL_US = 7000.0f;
 constexpr float CLAW_RELIEF_BACKOFF = 35.0f;  // ease this far off CLOSED after a long hold
 
 // ---------- Claw feel (legacy millimetre path, used only when ARM_RAW_MODE is false) ----------
