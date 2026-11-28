@@ -199,11 +199,17 @@ public:
 
   void openJaws()  { closed_ = false; tgt_ = (float)openUs_; }
   void closeJaws() { closed_ = true;  tgt_ = (float)closedUs_; closedAt_ = millis(); }
-  void toggle()    { closed_ ? openJaws() : closeJaws(); }
+  // RB wins over the trigger. A trigger resting a little above its deadband would
+  // otherwise overwrite the target on the very next tick and swallow every press.
+  void toggle()    { trigger_ = false; trigFilt_ = 0.0f; closed_ ? openJaws() : closeJaws(); suppress_ = millis() + 400; }
+
+  float trigger() const { return trigFilt_; }
+  bool degenerate() const { return (openUs_ > closedUs_ ? openUs_ - closedUs_ : closedUs_ - openUs_) < 60; }
 
   // Analog trigger, 0..1, straight across the taught span. Overrides the toggle while it
   // is held; letting go latches wherever the driver stopped.
   void trim(float trig, float dt) {
+    if (millis() < suppress_) return;        // just toggled: let the press land first
     if (trig > CLAW_TRIGGER_DB) {
       trigFilt_ += dt / (CLAW_TRIGGER_TAU + dt) * (trig - trigFilt_);
       float f = fmaxf(0.0f, (fminf(trigFilt_, 1.0f) - CLAW_TRIGGER_DB) / (1.0f - CLAW_TRIGGER_DB));
@@ -252,7 +258,7 @@ private:
   float tgt_ = 1500.0f, trigFilt_ = 0.0f;
   uint16_t openUs_ = CLAW_OPEN_US_DEFAULT, closedUs_ = CLAW_CLOSED_US_DEFAULT, lastUs_ = 0;
   bool closed_ = false, trigger_ = false;
-  uint32_t closedAt_ = 0;
+  uint32_t closedAt_ = 0, suppress_ = 0;
 
   static uint16_t clamp(uint16_t u) { return u < CLAW_MIN_US ? CLAW_MIN_US : (u > CLAW_MAX_US ? CLAW_MAX_US : u); }
   static float clampf(float u) { return fmaxf((float)CLAW_MIN_US, fminf((float)CLAW_MAX_US, u)); }

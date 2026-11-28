@@ -234,11 +234,12 @@ void loop() {
       // whether the command is missing or the motors are.
       float th2 = 0.0f, tn2 = 0.0f;
       if (pad && pad->isConnected()) readSticks(th2, tn2);
-      Serial.printf("thr %+.2f turn %+.2f | S %u E %u us%s | claw %u us %c [%u/%u]%s\n",
+      Serial.printf("thr %+.2f turn %+.2f | S %u E %u us%s | claw %u us %c [%u/%u] rt %.2f%s%s\n",
                     th2, tn2, armRaw_.shoulderUs(), armRaw_.elbowUs(),
                     armRaw_.live() ? "" : " (limp)",
                     clawRaw_.us(), clawRaw_.closed() ? 'C' : 'o',
-                    clawRaw_.openUs(), clawRaw_.closedUs(),
+                    clawRaw_.openUs(), clawRaw_.closedUs(), clawRaw_.trigger(),
+                    clawRaw_.degenerate() ? "  ENDPOINTS TOO CLOSE" : "",
                     (pad && pad->isConnected()) ? "" : "  NO CONTROLLER");
     } else if (ARM_ENABLED)
       Serial.printf("tip x %.0f z %.0f mm | t1 %.1f t2 %.1f | us S%u E%u C%u | gap %.1f mm %c\n",
