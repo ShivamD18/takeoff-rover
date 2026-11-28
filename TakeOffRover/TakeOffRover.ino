@@ -230,9 +230,13 @@ void loop() {
   if (now - lastLog >= (uint32_t)(ARM_ENABLED ? 200 : 1000)) {
     lastLog = now;
     if (ARM_ENABLED && ARM_RAW_MODE)
-      Serial.printf("raw arm | S %u  E %u us%s | claw %u us %c  [open %u / closed %u]\n",
-                    armRaw_.shoulderUs(), armRaw_.elbowUs(),
-                    armRaw_.live() ? "" : "  (limp - move the right stick to wake it)",
+      // Drive numbers first: without them a rover that will not move gives no clue
+      // whether the command is missing or the motors are.
+      float th2, tn2;
+      readSticks(th2, tn2);
+      Serial.printf("thr %+.2f turn %+.2f | S %u E %u us%s | claw %u us %c [%u/%u]\n",
+                    th2, tn2, armRaw_.shoulderUs(), armRaw_.elbowUs(),
+                    armRaw_.live() ? "" : " (limp)",
                     clawRaw_.us(), clawRaw_.closed() ? 'C' : 'o',
                     clawRaw_.openUs(), clawRaw_.closedUs());
     else if (ARM_ENABLED)
