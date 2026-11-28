@@ -15,8 +15,12 @@ public:
       pinMode(p, OUTPUT);
       digitalWrite(p, LOW);
     }
-    pwm::attach(PIN_ENA, CH_LEFT, MOTOR_PWM_HZ, MOTOR_PWM_BITS);
-    pwm::attach(PIN_ENB, CH_RIGHT, MOTOR_PWM_HZ, MOTOR_PWM_BITS);
+    // Attaching LEDC takes the pin away from digitalWrite, so in digital mode it must not
+    // be attached at all.
+    if (!DRIVE_ENABLE_DIGITAL) {
+      pwm::attach(PIN_ENA, CH_LEFT, MOTOR_PWM_HZ, MOTOR_PWM_BITS);
+      pwm::attach(PIN_ENB, CH_RIGHT, MOTOR_PWM_HZ, MOTOR_PWM_BITS);
+    }
     coast();
   }
 
@@ -42,13 +46,13 @@ public:
   void brake() {
     digitalWrite(PIN_IN1, LOW); digitalWrite(PIN_IN2, LOW);
     digitalWrite(PIN_IN3, LOW); digitalWrite(PIN_IN4, LOW);
-    pwm::write(PIN_ENA, CH_LEFT, maxDuty());
-    pwm::write(PIN_ENB, CH_RIGHT, maxDuty());
+    enable(PIN_ENA, CH_LEFT, 1.0f);
+    enable(PIN_ENB, CH_RIGHT, 1.0f);
   }
 
   void coast() {
-    pwm::write(PIN_ENA, CH_LEFT, 0);
-    pwm::write(PIN_ENB, CH_RIGHT, 0);
+    enable(PIN_ENA, CH_LEFT, 0.0f);
+    enable(PIN_ENB, CH_RIGHT, 0.0f);
     curL_ = curR_ = tgtL_ = tgtR_ = 0.0f;
   }
 
@@ -58,6 +62,12 @@ private:
   float curL_ = 0, curR_ = 0, tgtL_ = 0, tgtR_ = 0;
 
   static uint32_t maxDuty() { return (1UL << MOTOR_PWM_BITS) - 1; }
+
+  // One place that knows whether the enables are PWM or plain on/off.
+  static void enable(uint8_t pin, uint8_t ch, float duty) {
+    if (DRIVE_ENABLE_DIGITAL) digitalWrite(pin, duty > 0.0f ? HIGH : LOW);
+    else pwm::write(pin, ch, (uint32_t)(duty * maxDuty()));
+  }
 
   static float ramp(float cur, float tgt, float dt) {
     bool speedingUp = (cur * tgt >= 0.0f) && fabsf(tgt) > fabsf(cur);
@@ -71,15 +81,15 @@ private:
     switch (o.mode) {
       case drivemix::Mode::Brake:    // idle side: hold it, so it anchors a pivot turn
         digitalWrite(inA, LOW); digitalWrite(inB, LOW);
-        pwm::write(en, ch, maxDuty());
+        enable(en, ch, 1.0f);
         return;
       case drivemix::Mode::Coast:    // commanded too low to turn a wheel: freewheel, no
-        pwm::write(en, ch, 0);       // stall current and less scrub on the inside of a turn
+        enable(en, ch, 0.0f);        // stall current and less scrub on the inside of a turn
         return;
       case drivemix::Mode::Drive:
         digitalWrite(inA, o.forward ? HIGH : LOW);
         digitalWrite(inB, o.forward ? LOW : HIGH);
-        pwm::write(en, ch, (uint32_t)(o.duty * maxDuty()));
+        enable(en, ch, o.duty);
         return;
     }
   }

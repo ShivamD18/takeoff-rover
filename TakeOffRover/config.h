@@ -146,6 +146,14 @@ constexpr float MIN_EFFECTIVE   = 0.25f;    // CAL: smallest duty that turns the
 // ratio instead of having the inner wheel floored up until it fights the turn. A side
 // whose share lands below MIN_EFFECTIVE coasts, since that duty cannot turn a wheel.
 // Set false to go back to the per-side floor if the rover drives better that way.
+// TRUE drives the L298N enable pins with a plain digitalWrite instead of LEDC PWM, the
+// way the TakeoffBot sketch and WheelSpinTest do - both of which turn these wheels. If
+// the log shows throttle moving and the wheels do not, PWM on these pins is the
+// difference, and this isolates it in one flash.
+// The cost is no speed control: a side is either full on or off, so MIN_EFFECTIVE, the
+// ramps and the turn-ratio map all stop having any effect on how fast it goes.
+constexpr bool  DRIVE_ENABLE_DIGITAL = false;
+
 constexpr bool  PRESERVE_TURN_RATIO = true;
 constexpr float DRIVE_IDLE_EPS      = 0.01f;  // below this a side is idle and braked
 
