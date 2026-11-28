@@ -171,8 +171,12 @@ constexpr float ARM_PRESET_ACCEL_DEG_S2 = 320.0f;  // ease in/out of a preset mo
 // this is a taught limit and not a number anyone guesses.
 // Set CLOSED a little past where the jaws touch the block: that overlap is the grip
 // force, since the servo pushes against the block the whole time it is held.
-constexpr uint16_t CLAW_OPEN_US_DEFAULT   = 1500;
-constexpr uint16_t CLAW_CLOSED_US_DEFAULT = 1900;
+// Starting guesses only. 400 us apart is about 4 mm of jaw on this gripper, so teach the
+// real ones before expecting useful travel: d-pad UP/DOWN jogs the jaws, LB + LEFT/RIGHT
+// saves where they are.
+constexpr uint16_t CLAW_OPEN_US_DEFAULT   = 1200;
+constexpr uint16_t CLAW_CLOSED_US_DEFAULT = 2000;
+constexpr uint16_t CLAW_JOG_US = 20;      // per d-pad press, for setting the endpoints
 // Hard clamp. Nothing taught or commanded can leave this window, so a mis-taught limit
 // cannot drive the servo into its stops.
 constexpr uint16_t CLAW_MIN_US = 700, CLAW_MAX_US = 2300;

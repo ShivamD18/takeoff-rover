@@ -234,6 +234,12 @@ public:
   }
 
   void hold() { write(); }
+  // Nudge the jaws by hand, for finding the endpoints. Steps the commanded pulse directly
+  // so one press is always the same amount of jaw, whatever the mechanism is doing.
+  void jog(int steps) {
+    tgt_ = clampf(tgt_ + (float)(steps * (int)CLAW_JOG_US));
+    trigger_ = false;
+  }
   void teachOpen()   { openUs_   = (uint16_t)lroundf(m_.pos); }
   void teachClosed() { closedUs_ = (uint16_t)lroundf(m_.pos); }
   uint16_t us() const { return (uint16_t)lroundf(m_.pos); }

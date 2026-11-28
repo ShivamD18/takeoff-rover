@@ -15,6 +15,7 @@
 //   RT (analog) ....... squeeze the claw proportionally; let go and it holds the gap
 //                       (works with ARM_ENABLED false: the claw shares no arm geometry)
 //   RB ................ open <-> close the jaws
+//   D-pad up/down ..... nudge the jaws open/closed, for setting the endpoints
 //   LB + D-pad L/R .... save where the jaws are now as OPEN / CLOSED (kept in flash)
 //   D-pad left/right .. block size LEGO / Duplo (1 short or 1 long rumble)
 //   Short buzz ........ the arm refused a move (limit, deck or bracket in the way)
@@ -179,7 +180,7 @@ void readArmSticks(float &ax, float &az, float dt) {
 }
 
 struct Edge { bool prev = false; bool rose(bool now) { bool r = now && !prev; prev = now; return r; } };
-Edge eA, eB, eX, eY, eRB, eLeft, eRight;
+Edge eA, eB, eX, eY, eRB, eLeft, eRight, eUp, eDown;
 
 void preset(const Pose &p, const char *name) {
   if (!arm_.goTo(p)) {
@@ -280,9 +281,13 @@ void loop() {
     float trig = fminf(1.0f, fmaxf(0.0f, pad->throttle() / 1023.0f));
     uint8_t dp = pad->dpad();
     bool dL = eLeft.rose(dp & DPAD_LEFT), dR = eRight.rose(dp & DPAD_RIGHT);
+    bool dU = eUp.rose(dp & DPAD_UP), dD = eDown.rose(dp & DPAD_DOWN);
     if (ARM_RAW_MODE) {
       if (eRB.rose(pad->r1())) clawRaw_.toggle();          // RB opens and closes
       clawRaw_.trim(trig, dt);
+      // D-pad up/down nudges the jaws, for setting the endpoints by eye.
+      if (dU) clawRaw_.jog(clawRaw_.openUs() < clawRaw_.closedUs() ? -1 : +1);
+      if (dD) clawRaw_.jog(clawRaw_.openUs() < clawRaw_.closedUs() ? +1 : -1);
       // LB + d-pad teaches the two endpoints where the jaws are right now.
       if (pad->l1() && dL) { clawRaw_.teachOpen();   clawOpenUs   = clawRaw_.openUs();   saveClaw("co", clawOpenUs,   "OPEN");   pad->playDualRumble(0, 90, 0x00, 0xB0); }
       if (pad->l1() && dR) { clawRaw_.teachClosed(); clawClosedUs = clawRaw_.closedUs(); saveClaw("cc", clawClosedUs, "CLOSED"); pad->playDualRumble(0, 90, 0x00, 0xB0); }
