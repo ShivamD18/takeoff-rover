@@ -229,17 +229,18 @@ void loop() {
   // need a sign of life, or an idle rover looks like a dead one.
   if (now - lastLog >= (uint32_t)(ARM_ENABLED ? 200 : 1000)) {
     lastLog = now;
-    if (ARM_ENABLED && ARM_RAW_MODE)
+    if (ARM_ENABLED && ARM_RAW_MODE) {
       // Drive numbers first: without them a rover that will not move gives no clue
       // whether the command is missing or the motors are.
-      float th2, tn2;
-      readSticks(th2, tn2);
-      Serial.printf("thr %+.2f turn %+.2f | S %u E %u us%s | claw %u us %c [%u/%u]\n",
+      float th2 = 0.0f, tn2 = 0.0f;
+      if (pad && pad->isConnected()) readSticks(th2, tn2);
+      Serial.printf("thr %+.2f turn %+.2f | S %u E %u us%s | claw %u us %c [%u/%u]%s\n",
                     th2, tn2, armRaw_.shoulderUs(), armRaw_.elbowUs(),
                     armRaw_.live() ? "" : " (limp)",
                     clawRaw_.us(), clawRaw_.closed() ? 'C' : 'o',
-                    clawRaw_.openUs(), clawRaw_.closedUs());
-    else if (ARM_ENABLED)
+                    clawRaw_.openUs(), clawRaw_.closedUs(),
+                    (pad && pad->isConnected()) ? "" : "  NO CONTROLLER");
+    } else if (ARM_ENABLED)
       Serial.printf("tip x %.0f z %.0f mm | t1 %.1f t2 %.1f | us S%u E%u C%u | gap %.1f mm %c\n",
                     arm_.tipX(), arm_.tipZ(), arm_.t1(), arm_.t2(),
                     arm::shoulderUs(arm_.t1()), arm::elbowUs(arm_.t2()), claw_.us(),
